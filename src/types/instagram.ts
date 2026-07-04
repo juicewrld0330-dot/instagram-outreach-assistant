@@ -13,6 +13,9 @@ export type LeadStatus =
   | '返信あり'
   | '返信文作成待ち'
   | '会話中'
+  | '確認済み'
+  | '保留'
+  | 'アンフォロー済み'
   | '停止'
   | '対象外'
   | '手動アンフォロー候補';
@@ -30,10 +33,23 @@ export const LEAD_STATUSES: LeadStatus[] = [
   '返信あり',
   '返信文作成待ち',
   '会話中',
+  '確認済み',
+  '保留',
+  'アンフォロー済み',
   '停止',
   '対象外',
   '手動アンフォロー候補',
 ];
+
+/** フォロバ突合を実行した履歴（新しい順に保存） */
+export interface FollowBackSyncRecord {
+  syncedAt: string;
+  followersCount: number;
+  /** following.json も読み込んだ突合だったか */
+  withFollowing: boolean;
+  followBackApplied: number;
+  noFollowBackApplied: number;
+}
 
 export interface InstagramOutreachSettings {
   displayName: string;

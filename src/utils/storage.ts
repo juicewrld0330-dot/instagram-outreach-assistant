@@ -1,5 +1,6 @@
 import {
   LEAD_STATUSES,
+  type FollowBackSyncRecord,
   type InstagramLead,
   type InstagramOutreachSettings,
   type LeadStatus,
@@ -7,6 +8,10 @@ import {
 
 export const SETTINGS_KEY = 'chuya_instagram_outreach_settings';
 export const LEADS_KEY = 'chuya_instagram_outreach_leads';
+export const FOLLOWBACK_HISTORY_KEY = 'chuya_instagram_outreach_followback_history';
+
+/** 保持する突合履歴の最大件数 */
+const HISTORY_LIMIT = 20;
 
 export function createDefaultSettings(): InstagramOutreachSettings {
   return {
@@ -127,5 +132,43 @@ export function saveLeads(leads: InstagramLead[]): void {
     localStorage.setItem(LEADS_KEY, JSON.stringify(leads));
   } catch {
     // 上に同じ
+  }
+}
+
+/* ---------- フォロバ突合履歴 ---------- */
+
+function isValidSyncRecord(x: unknown): x is FollowBackSyncRecord {
+  if (typeof x !== 'object' || x === null) return false;
+  const o = x as Record<string, unknown>;
+  return (
+    isStringField(o.syncedAt) &&
+    typeof o.followersCount === 'number' &&
+    typeof o.withFollowing === 'boolean' &&
+    typeof o.followBackApplied === 'number' &&
+    typeof o.noFollowBackApplied === 'number'
+  );
+}
+
+export function isValidFollowBackHistory(x: unknown): x is FollowBackSyncRecord[] {
+  return Array.isArray(x) && x.every(isValidSyncRecord);
+}
+
+export function loadFollowBackHistory(): FollowBackSyncRecord[] {
+  try {
+    const raw = localStorage.getItem(FOLLOWBACK_HISTORY_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (isValidFollowBackHistory(parsed)) return parsed;
+    return [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveFollowBackHistory(history: FollowBackSyncRecord[]): void {
+  try {
+    localStorage.setItem(FOLLOWBACK_HISTORY_KEY, JSON.stringify(history.slice(0, HISTORY_LIMIT)));
+  } catch {
+    // localStorage書き込み不可でも無視して継続する
   }
 }

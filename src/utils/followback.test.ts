@@ -3,6 +3,7 @@ import type { InstagramLead } from '../types/instagram';
 import {
   applyFollowBackDiff,
   diffFollowBack,
+  isResyncRecommended,
   normalizeUsername,
   parseInstagramExport,
 } from './followback';
@@ -117,6 +118,20 @@ describe('diffFollowBack', () => {
     expect(diff.toNoFollowBack).toEqual([]);
   });
 
+  it('保留・確認済みの相手も、後からフォロバが来たらフォロバありへ昇格する', () => {
+    const held = lead({ instagramId: 'user_a', status: '保留' });
+    const reviewed = lead({ instagramId: 'user_b', status: '確認済み' });
+    const diff = diffFollowBack([held, reviewed], ['user_a', 'user_b'], null);
+    expect(diff.toFollowBack).toEqual([held, reviewed]);
+  });
+
+  it('アンフォロー済み・保留・確認済みはフォロバなし判定の対象にしない', () => {
+    const unfollowed = lead({ instagramId: 'user_a', status: 'アンフォロー済み' });
+    const held = lead({ instagramId: 'user_b', status: '保留' });
+    const diff = diffFollowBack([unfollowed, held], [], null);
+    expect(diff.toNoFollowBack).toEqual([]);
+  });
+
   it('following一覧を渡すと、自分がフォローしていない相手はフォロバなし判定から除外する', () => {
     const notFollowed = lead({ instagramId: 'user_a', status: 'フォロー済み' });
     const followed = lead({ instagramId: 'user_b', status: 'フォロー済み' });
@@ -138,6 +153,25 @@ describe('diffFollowBack', () => {
     });
     const diff = diffFollowBack([a], ['user_a'], null);
     expect(diff.toFollowBack).toEqual([a]);
+  });
+});
+
+describe('isResyncRecommended', () => {
+  const now = new Date('2026-07-04T12:00:00.000Z');
+
+  it('一度も突合していなければ true', () => {
+    expect(isResyncRecommended(null, now)).toBe(true);
+  });
+
+  it('7日以上前なら true、7日未満なら false', () => {
+    expect(isResyncRecommended('2026-06-26T12:00:00.000Z', now)).toBe(true);
+    expect(isResyncRecommended('2026-06-27T12:00:00.000Z', now)).toBe(true);
+    expect(isResyncRecommended('2026-06-30T12:00:00.000Z', now)).toBe(false);
+    expect(isResyncRecommended('2026-07-04T11:00:00.000Z', now)).toBe(false);
+  });
+
+  it('日時として読めない値は true（安全側に倒す）', () => {
+    expect(isResyncRecommended('broken-date', now)).toBe(true);
   });
 });
 

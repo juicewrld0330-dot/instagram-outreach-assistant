@@ -1,21 +1,31 @@
 import { useRef, useState } from 'react';
-import type { InstagramLead, InstagramOutreachSettings } from '../types/instagram';
-import { isValidLeads, isValidSettings } from '../utils/storage';
+import type {
+  FollowBackSyncRecord,
+  InstagramLead,
+  InstagramOutreachSettings,
+} from '../types/instagram';
+import { isValidFollowBackHistory, isValidLeads, isValidSettings } from '../utils/storage';
 import { Button, Card, SectionTitle } from './ui';
 
 interface Props {
   settings: InstagramOutreachSettings;
   leads: InstagramLead[];
-  onImport: (settings: InstagramOutreachSettings, leads: InstagramLead[]) => void;
+  followBackHistory: FollowBackSyncRecord[];
+  onImport: (
+    settings: InstagramOutreachSettings,
+    leads: InstagramLead[],
+    followBackHistory: FollowBackSyncRecord[],
+  ) => void;
 }
 
 interface ExportShape {
   settings: InstagramOutreachSettings;
   leads: InstagramLead[];
+  followBackHistory: FollowBackSyncRecord[];
   exportedAt: string;
 }
 
-export default function DataTransfer({ settings, leads, onImport }: Props) {
+export default function DataTransfer({ settings, leads, followBackHistory, onImport }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
@@ -23,6 +33,7 @@ export default function DataTransfer({ settings, leads, onImport }: Props) {
     const payload: ExportShape = {
       settings,
       leads,
+      followBackHistory,
       exportedAt: new Date().toISOString(),
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -72,7 +83,9 @@ export default function DataTransfer({ settings, leads, onImport }: Props) {
       return;
     }
 
-    onImport(obj.settings, incoming);
+    // 旧バックアップには followBackHistory が無いので、その場合は空で取り込む
+    const history = isValidFollowBackHistory(obj.followBackHistory) ? obj.followBackHistory : [];
+    onImport(obj.settings, incoming, history);
     setMessage({ kind: 'ok', text: `インポートしました（候補者 ${incoming.length}件）。` });
   };
 

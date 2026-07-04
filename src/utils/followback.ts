@@ -95,13 +95,18 @@ export function parseInstagramExport(jsonText: string): ParseResult {
 
 /* ---------- リードとの突合 ---------- */
 
-/** フォロバありへ昇格してよいステータス（DM以降のステータスは触らない） */
+/**
+ * フォロバありへ昇格してよいステータス（DM以降のステータスは触らない）。
+ * 確認済み/保留はフォロバなし後の整理判断なので、後からフォロバが来たら昇格させる。
+ */
 const FOLLOW_BACK_UPGRADABLE = new Set([
   '候補',
   'フォロー確認予定',
   'フォロー済み',
   'フォロバ待ち',
   'フォロバなし',
+  '確認済み',
+  '保留',
 ]);
 
 /** フォロバなしへ変えてよいステータス（フォロー済みで結果待ちの人だけ。手動確認済みの状態は上書きしない） */
@@ -150,6 +155,19 @@ export function diffFollowBack(
   }
 
   return { toFollowBack, toNoFollowBack, unmatched };
+}
+
+/* ---------- 再突合リマインド ---------- */
+
+export const RESYNC_INTERVAL_DAYS = 7;
+const RESYNC_INTERVAL_MS = RESYNC_INTERVAL_DAYS * 24 * 60 * 60 * 1000;
+
+/** 最終突合から一定日数が経った（または一度も突合していない）か */
+export function isResyncRecommended(lastSyncedAt: string | null, now = new Date()): boolean {
+  if (lastSyncedAt === null) return true;
+  const last = new Date(lastSyncedAt).getTime();
+  if (Number.isNaN(last)) return true;
+  return now.getTime() - last >= RESYNC_INTERVAL_MS;
 }
 
 /** 差分をリード配列へ適用した新しい配列を返す（元配列は変更しない） */

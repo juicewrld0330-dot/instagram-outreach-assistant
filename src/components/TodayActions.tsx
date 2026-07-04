@@ -1,13 +1,16 @@
 import type { InstagramLead, InstagramOutreachSettings } from '../types/instagram';
+import { isResyncRecommended, RESYNC_INTERVAL_DAYS } from '../utils/followback';
 import { countTodayActions, deriveActionGroups } from '../utils/leadDerivations';
 import { Card, SectionTitle } from './ui';
 
 interface Props {
   leads: InstagramLead[];
   settings: InstagramOutreachSettings;
+  /** 最後にフォロバ突合した日時（未実施なら null） */
+  lastFollowBackSyncAt: string | null;
 }
 
-export default function TodayActions({ leads, settings }: Props) {
+export default function TodayActions({ leads, settings, lastFollowBackSyncAt }: Props) {
   // 毎レンダーで leads から派生計算する（state には保存しない）
   const now = new Date();
   const groups = deriveActionGroups(leads, now);
@@ -42,6 +45,15 @@ export default function TodayActions({ leads, settings }: Props) {
         {(followOver || dmOver) && (
           <div className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-100">
             自分で決めた1日の目安を超えています。無理に件数を追わず、相手ごとにていねいなやり取りを優先してください。
+          </div>
+        )}
+
+        {isResyncRecommended(lastFollowBackSyncAt, now) && (
+          <div className="mt-3 rounded-xl border border-sky-500/40 bg-sky-500/10 p-3 text-xs leading-relaxed text-sky-100">
+            {lastFollowBackSyncAt === null
+              ? 'フォロバ突合がまだ一度も実行されていません。'
+              : `最終フォロバ突合から${RESYNC_INTERVAL_DAYS}日以上経っています。`}
+            「確認」タブでInstagramエクスポートを取り込むと、フォロバ状況を一括更新できます。
           </div>
         )}
       </Card>

@@ -7,10 +7,16 @@ import LeadsList from './components/LeadsList';
 import ReplyBuilder from './components/ReplyBuilder';
 import SettingsForm from './components/SettingsForm';
 import TodayActions from './components/TodayActions';
-import type { InstagramLead, InstagramOutreachSettings } from './types/instagram';
+import type {
+  FollowBackSyncRecord,
+  InstagramLead,
+  InstagramOutreachSettings,
+} from './types/instagram';
 import {
+  loadFollowBackHistory,
   loadLeads,
   loadSettings,
+  saveFollowBackHistory,
   saveLeads,
   saveSettings,
 } from './utils/storage';
@@ -29,6 +35,9 @@ const TABS: { key: TabKey; label: string; icon: string }[] = [
 export default function App() {
   const [settings, setSettings] = useState<InstagramOutreachSettings>(() => loadSettings());
   const [leads, setLeads] = useState<InstagramLead[]>(() => loadLeads());
+  const [followBackHistory, setFollowBackHistory] = useState<FollowBackSyncRecord[]>(() =>
+    loadFollowBackHistory(),
+  );
   const [tab, setTab] = useState<TabKey>('today');
 
   // 変更のたびに localStorage へ保存する
@@ -40,12 +49,18 @@ export default function App() {
     saveLeads(leads);
   }, [leads]);
 
+  useEffect(() => {
+    saveFollowBackHistory(followBackHistory);
+  }, [followBackHistory]);
+
   const addLead = (lead: InstagramLead) => setLeads((prev) => [lead, ...prev]);
   const updateLead = (lead: InstagramLead) =>
     setLeads((prev) => prev.map((l) => (l.id === lead.id ? lead : l)));
   const deleteLead = (id: string) => setLeads((prev) => prev.filter((l) => l.id !== id));
   // フォロバ突合などの一括更新（差し替え後の配列をそのまま反映）
   const bulkUpdateLeads = (updated: InstagramLead[]) => setLeads(updated);
+  const recordSync = (record: FollowBackSyncRecord) =>
+    setFollowBackHistory((prev) => [record, ...prev]);
   const saveDraft = (leadId: string, draft: string) =>
     setLeads((prev) =>
       prev.map((l) =>
@@ -62,9 +77,14 @@ export default function App() {
       ),
     );
 
-  const importData = (s: InstagramOutreachSettings, l: InstagramLead[]) => {
+  const importData = (
+    s: InstagramOutreachSettings,
+    l: InstagramLead[],
+    h: FollowBackSyncRecord[],
+  ) => {
     setSettings(s);
     setLeads(l);
+    setFollowBackHistory(h);
   };
 
   return (
@@ -80,7 +100,13 @@ export default function App() {
 
         {/* 本体 */}
         <main className="flex-1 px-4 py-4 pb-24">
-          {tab === 'today' && <TodayActions leads={leads} settings={settings} />}
+          {tab === 'today' && (
+            <TodayActions
+              leads={leads}
+              settings={settings}
+              lastFollowBackSyncAt={followBackHistory[0]?.syncedAt ?? null}
+            />
+          )}
           {tab === 'leads' && (
             <LeadsList
               leads={leads}
@@ -95,14 +121,24 @@ export default function App() {
           {tab === 'reply' && <ReplyBuilder leads={leads} settings={settings} />}
           {tab === 'checks' && (
             <div className="space-y-4">
-              <FollowBackImport leads={leads} onBulkUpdate={bulkUpdateLeads} />
-              <CheckLists leads={leads} />
+              <FollowBackImport
+                leads={leads}
+                history={followBackHistory}
+                onBulkUpdate={bulkUpdateLeads}
+                onSyncApplied={recordSync}
+              />
+              <CheckLists leads={leads} onUpdate={updateLead} />
             </div>
           )}
           {tab === 'settings' && (
             <div className="space-y-4">
               <SettingsForm settings={settings} onSave={setSettings} />
-              <DataTransfer settings={settings} leads={leads} onImport={importData} />
+              <DataTransfer
+                settings={settings}
+                leads={leads}
+                followBackHistory={followBackHistory}
+                onImport={importData}
+              />
             </div>
           )}
         </main>

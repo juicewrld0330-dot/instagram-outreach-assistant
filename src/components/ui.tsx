@@ -93,6 +93,9 @@ const statusColor: Record<LeadStatus, string> = {
   返信あり: 'bg-emerald-600 text-emerald-50',
   返信文作成待ち: 'bg-lime-700 text-lime-100',
   会話中: 'bg-emerald-700 text-emerald-100',
+  確認済み: 'bg-slate-600 text-slate-200',
+  保留: 'bg-yellow-800 text-yellow-100',
+  アンフォロー済み: 'bg-zinc-700 text-zinc-300',
   停止: 'bg-slate-700 text-slate-300',
   対象外: 'bg-slate-700 text-slate-400',
   手動アンフォロー候補: 'bg-rose-800 text-rose-100',
@@ -105,6 +108,32 @@ export function StatusBadge({ status }: { status: LeadStatus }) {
     >
       {status}
     </span>
+  );
+}
+
+/** ワンタップ状態変更用の小型チップ（スマホの片手操作を想定した当たり判定） */
+export function QuickChip({
+  label,
+  active,
+  onClick,
+}: {
+  label: string;
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={active}
+      className={`rounded-full px-2.5 py-1.5 text-xs font-medium transition-colors ${
+        active
+          ? 'cursor-default bg-violet-600 text-white'
+          : 'bg-slate-700 text-slate-200 hover:bg-slate-600'
+      }`}
+    >
+      {label}
+    </button>
   );
 }
 

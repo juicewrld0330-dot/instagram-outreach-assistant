@@ -18,6 +18,7 @@ import {
   Button,
   Card,
   Label,
+  QuickChip,
   SectionTitle,
   Select,
   StatusBadge,
@@ -340,30 +341,6 @@ function LeadRow({
   );
 }
 
-function QuickChip({
-  label,
-  active,
-  onClick,
-}: {
-  label: string;
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={active}
-      className={`rounded-full px-2.5 py-1.5 text-xs font-medium transition-colors ${
-        active
-          ? 'cursor-default bg-violet-600 text-white'
-          : 'bg-slate-700 text-slate-200 hover:bg-slate-600'
-      }`}
-    >
-      {label}
-    </button>
-  );
-}
 
 function EditRow({
   lead,
