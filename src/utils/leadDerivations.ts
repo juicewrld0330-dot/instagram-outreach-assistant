@@ -110,6 +110,37 @@ export function deriveActionGroups(leads: InstagramLead[], now = new Date()): De
       leads: byStatus(['会話中']),
     },
     {
+      key: 'visitReady',
+      label: '来店打診できそう',
+      hint: '温度感が高い・打診前の相手。自然な流れで軽く導線を出す',
+      leads: leads.filter(
+        (l) =>
+          (l.funnelStage === '来店打診前' || l.warmth === '来店可能性高い') &&
+          l.funnelStage !== '撤退' &&
+          l.funnelStage !== '初回来店済み',
+      ),
+    },
+    {
+      key: 'scheduling',
+      label: '来店打診済み・日程調整中',
+      hint: '返事待ちや日程のすり合わせ中。急かさずに進める',
+      leads: leads.filter(
+        (l) => l.funnelStage === '来店打診済み' || l.funnelStage === '日程調整中',
+      ),
+    },
+    {
+      key: 'visitPlanned',
+      label: '初回来店予定',
+      hint: '来店前の不安をフォローする一言を忘れずに',
+      leads: leads.filter((l) => l.funnelStage === '初回来店予定'),
+    },
+    {
+      key: 'stalled',
+      label: '返信停止気味',
+      hint: '負担の少ない追いDMを検討。催促はしない',
+      leads: leads.filter((l) => l.warmth === '返信停止気味' && l.funnelStage !== '撤退'),
+    },
+    {
       key: 'stale',
       label: '7日以上返信なし',
       hint: 'DM送信から7日以上。深追いは避ける',

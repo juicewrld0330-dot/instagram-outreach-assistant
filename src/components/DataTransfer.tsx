@@ -4,7 +4,12 @@ import type {
   InstagramLead,
   InstagramOutreachSettings,
 } from '../types/instagram';
-import { isValidFollowBackHistory, isValidLeads, isValidSettings } from '../utils/storage';
+import {
+  isValidFollowBackHistory,
+  isValidLeads,
+  isValidSettings,
+  normalizeLeads,
+} from '../utils/storage';
 import { Button, Card, SectionTitle } from './ui';
 
 interface Props {
@@ -85,7 +90,8 @@ export default function DataTransfer({ settings, leads, followBackHistory, onImp
 
     // 旧バックアップには followBackHistory が無いので、その場合は空で取り込む
     const history = isValidFollowBackHistory(obj.followBackHistory) ? obj.followBackHistory : [];
-    onImport(obj.settings, incoming, history);
+    // 旧形式のリードは会話メモ系フィールドを既定値で補完する
+    onImport(obj.settings, normalizeLeads(incoming), history);
     setMessage({ kind: 'ok', text: `インポートしました（候補者 ${incoming.length}件）。` });
   };
 

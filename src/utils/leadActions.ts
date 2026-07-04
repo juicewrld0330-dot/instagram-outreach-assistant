@@ -38,6 +38,11 @@ export function createLead(input: NewLeadInput, now = new Date()): InstagramLead
     repliedAt: null,
     draftDm: '',
     memo: input.memo.trim(),
+    conversationLog: '',
+    cautionNotes: '',
+    warmth: '未設定',
+    nextPolicy: '',
+    funnelStage: '未設定',
   };
 }
 

@@ -1,9 +1,13 @@
 import {
+  FUNNEL_STAGES,
   LEAD_STATUSES,
+  WARMTH_LEVELS,
   type FollowBackSyncRecord,
+  type FunnelStage,
   type InstagramLead,
   type InstagramOutreachSettings,
   type LeadStatus,
+  type WarmthLevel,
 } from '../types/instagram';
 
 export const SETTINGS_KEY = 'chuya_instagram_outreach_settings';
@@ -65,6 +69,11 @@ export function isValidSettings(x: unknown): x is InstagramOutreachSettings {
   );
 }
 
+/** 任意フィールド（v2追加分）: 存在しない（旧データ）か、正しい型であること */
+function isOptionalString(v: unknown): boolean {
+  return v === undefined || typeof v === 'string';
+}
+
 function isValidLead(x: unknown): x is InstagramLead {
   if (typeof x !== 'object' || x === null) return false;
   const o = x as Record<string, unknown>;
@@ -84,12 +93,42 @@ function isValidLead(x: unknown): x is InstagramLead {
     isNullableString(o.dmSentAt) &&
     isNullableString(o.repliedAt) &&
     isStringField(o.draftDm) &&
-    isStringField(o.memo)
+    isStringField(o.memo) &&
+    // v2追加フィールド（旧データには無いので undefined を許容）
+    isOptionalString(o.conversationLog) &&
+    isOptionalString(o.cautionNotes) &&
+    isOptionalString(o.nextPolicy)
   );
 }
 
 export function isValidLeads(x: unknown): x is InstagramLead[] {
   return Array.isArray(x) && x.every(isValidLead);
+}
+
+/**
+ * v2で追加した会話メモ系フィールドを既定値で補完する（旧データ移行）。
+ * warmth / funnelStage は不正値でも既定値に落とし、既存フィールドはそのまま保つ。
+ */
+export function normalizeLead(lead: InstagramLead): InstagramLead {
+  const o = lead as unknown as Record<string, unknown>;
+  const warmth = (WARMTH_LEVELS as string[]).includes(o.warmth as string)
+    ? (o.warmth as WarmthLevel)
+    : '未設定';
+  const funnelStage = (FUNNEL_STAGES as string[]).includes(o.funnelStage as string)
+    ? (o.funnelStage as FunnelStage)
+    : '未設定';
+  return {
+    ...lead,
+    conversationLog: typeof o.conversationLog === 'string' ? o.conversationLog : '',
+    cautionNotes: typeof o.cautionNotes === 'string' ? o.cautionNotes : '',
+    warmth,
+    nextPolicy: typeof o.nextPolicy === 'string' ? o.nextPolicy : '',
+    funnelStage,
+  };
+}
+
+export function normalizeLeads(leads: InstagramLead[]): InstagramLead[] {
+  return leads.map(normalizeLead);
 }
 
 /* ---------- 読み書き ---------- */
@@ -120,7 +159,7 @@ export function loadLeads(): InstagramLead[] {
     const raw = localStorage.getItem(LEADS_KEY);
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
-    if (isValidLeads(parsed)) return parsed;
+    if (isValidLeads(parsed)) return normalizeLeads(parsed);
     return [];
   } catch {
     return [];

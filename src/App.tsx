@@ -118,7 +118,9 @@ export default function App() {
           {tab === 'dm' && (
             <FirstDmBuilder leads={leads} settings={settings} onSaveDraft={saveDraft} />
           )}
-          {tab === 'reply' && <ReplyBuilder leads={leads} settings={settings} />}
+          {tab === 'reply' && (
+            <ReplyBuilder leads={leads} settings={settings} onUpdate={updateLead} />
+          )}
           {tab === 'checks' && (
             <div className="space-y-4">
               <FollowBackImport

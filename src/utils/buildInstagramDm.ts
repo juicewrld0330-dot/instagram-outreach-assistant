@@ -37,7 +37,7 @@ export interface ReplyResult {
 export const AGE_UNKNOWN_CAUTION =
   '年齢が確認できない相手です。18歳以上であることが確認できるまで勧誘的な内容は送らないでください';
 
-function isAgeUnknown(ageMemo: string): boolean {
+export function isAgeUnknown(ageMemo: string): boolean {
   const trimmed = ageMemo.trim();
   return trimmed === '' || trimmed.includes('不明');
 }

@@ -26,6 +26,11 @@ function lead(overrides: Partial<InstagramLead>): InstagramLead {
     repliedAt: null,
     draftDm: '',
     memo: '',
+    conversationLog: '',
+    cautionNotes: '',
+    warmth: '未設定',
+    nextPolicy: '',
+    funnelStage: '未設定',
     ...overrides,
   };
 }
