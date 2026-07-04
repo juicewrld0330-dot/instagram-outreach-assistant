@@ -1,7 +1,13 @@
-import type { InstagramLead, InstagramOutreachSettings } from '../types/instagram';
+import { useState } from 'react';
+import {
+  SNS_PLATFORMS,
+  type InstagramLead,
+  type InstagramOutreachSettings,
+  type SnsPlatform,
+} from '../types/instagram';
 import { isResyncRecommended, RESYNC_INTERVAL_DAYS } from '../utils/followback';
 import { countTodayActions, deriveActionGroups } from '../utils/leadDerivations';
-import { Card, SectionTitle } from './ui';
+import { Card, Label, SectionTitle, Select } from './ui';
 
 interface Props {
   leads: InstagramLead[];
@@ -11,9 +17,12 @@ interface Props {
 }
 
 export default function TodayActions({ leads, settings, lastFollowBackSyncAt }: Props) {
+  const [platform, setPlatform] = useState<SnsPlatform | 'すべて'>('すべて');
+
   // 毎レンダーで leads から派生計算する（state には保存しない）
   const now = new Date();
-  const groups = deriveActionGroups(leads, now);
+  const visible = platform === 'すべて' ? leads : leads.filter((l) => l.platform === platform);
+  const groups = deriveActionGroups(visible, now);
   const { followedToday, dmSentToday } = countTodayActions(leads, now);
 
   const followOver = followedToday > settings.dailyFollowCheckLimit;
@@ -58,6 +67,23 @@ export default function TodayActions({ leads, settings, lastFollowBackSyncAt }: 
         )}
       </Card>
 
+      <Card>
+        <label>
+          <Label>SNSで絞り込み</Label>
+          <Select
+            value={platform}
+            onChange={(e) => setPlatform(e.target.value as SnsPlatform | 'すべて')}
+          >
+            <option value="すべて">すべてのSNS（{leads.length}件）</option>
+            {SNS_PLATFORMS.map((p) => (
+              <option key={p} value={p}>
+                {p}（{leads.filter((l) => l.platform === p).length}件）
+              </option>
+            ))}
+          </Select>
+        </label>
+      </Card>
+
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {groups.map((g) => (
           <Card key={g.key}>
@@ -71,6 +97,9 @@ export default function TodayActions({ leads, settings, lastFollowBackSyncAt }: 
                 {g.leads.slice(0, 6).map((l) => (
                   <li key={l.id} className="truncate">
                     ・{l.displayName || l.instagramId || '（名称未設定）'}
+                    {platform === 'すべて' && (
+                      <span className="ml-1 text-[10px] text-slate-500">[{l.platform}]</span>
+                    )}
                   </li>
                 ))}
                 {g.leads.length > 6 && (

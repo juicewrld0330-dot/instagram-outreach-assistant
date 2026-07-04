@@ -23,7 +23,7 @@ function safetyBlock(settings: InstagramOutreachSettings, lead: InstagramLead): 
     '- 恋愛感情を過度に利用する表現（気を持たせる・依存させる類）は使わない',
     '- 来店を強要・催促しない。相手が迷っている/断ったら、必ず引く文面にする',
     '- 返信を急かさない。相手のペースを尊重する',
-    '- 長文になりすぎない。Instagram DMとして自然な分量にする',
+    `- 長文になりすぎない。${lead.platform}のDMとして自然な分量にする`,
   ];
   if (isAgeUnknown(lead.ageMemo)) {
     lines.push('- ★この相手は年齢未確認。来店やお店の話題は絶対に入れないこと');
@@ -45,6 +45,7 @@ function contextBlock(settings: InstagramOutreachSettings, lead: InstagramLead):
     `- 文章のトーン: ${settings.dmTone.trim() || 'ていねい・親しみやすい'}`,
     '',
     '## 相手について',
+    `- SNS: ${lead.platform}`,
     `- 名前: ${name}`,
     `- 地域: ${lead.regionMemo.trim() || '不明'}`,
     `- 年齢メモ: ${lead.ageMemo.trim() || '不明'}`,
@@ -74,7 +75,7 @@ export function buildConversationSummaryPrompt(
   lead: InstagramLead,
 ): string {
   return [
-    'あなたはInstagram DMでの丁寧な関係づくりを支援するアシスタントです。',
+    `あなたは${lead.platform}のDMでの丁寧な関係づくりを支援するアシスタントです。`,
     '以下の会話履歴と相手情報を読み、状況を整理してください。文章の生成はまだ不要です。',
     '',
     contextBlock(settings, lead),
@@ -113,7 +114,7 @@ export function buildReplyPrompt(
   latestMessage: string,
 ): string {
   const head = [
-    'あなたはInstagram DMでの自然な会話を支援するアシスタントです。',
+    `あなたは${lead.platform}のDMでの自然な会話を支援するアシスタントです。`,
     '最終的な目標は、相手の意思を尊重しながら自然に「初回来店」につなげることですが、',
     'いきなり来店を迫るのではなく、現在の温度感に合った段階の文章だけを作ってください。',
   ];

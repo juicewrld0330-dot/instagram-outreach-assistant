@@ -11,8 +11,10 @@ export type LeadStatus =
   | 'DM作成済み'
   | 'DM送信済み'
   | '返信あり'
+  | '返信待ち'
   | '返信文作成待ち'
   | '会話中'
+  | '整理済み'
   | '確認済み'
   | '保留'
   | 'アンフォロー済み'
@@ -31,8 +33,10 @@ export const LEAD_STATUSES: LeadStatus[] = [
   'DM作成済み',
   'DM送信済み',
   '返信あり',
+  '返信待ち',
   '返信文作成待ち',
   '会話中',
+  '整理済み',
   '確認済み',
   '保留',
   'アンフォロー済み',
@@ -40,6 +44,36 @@ export const LEAD_STATUSES: LeadStatus[] = [
   '対象外',
   '手動アンフォロー候補',
 ];
+
+/** 対応SNS。DMの送受信は各SNSアプリで手動、本アプリは記録と文章づくりのみ */
+export type SnsPlatform = 'Instagram' | 'TikTok' | 'YAY' | '暇トーク' | 'その他';
+
+export const SNS_PLATFORMS: SnsPlatform[] = ['Instagram', 'TikTok', 'YAY', '暇トーク', 'その他'];
+
+/** 保存する返信文案の種類 */
+export type ReplyDraftKind = '自然で軽い' | '距離を縮める' | '来店につなげる' | 'その他';
+
+export const REPLY_DRAFT_KINDS: ReplyDraftKind[] = [
+  '自然で軽い',
+  '距離を縮める',
+  '来店につなげる',
+  'その他',
+];
+
+/** リードごとに複数保存できる返信文案 */
+export interface ReplyDraft {
+  id: string;
+  kind: ReplyDraftKind;
+  /** 文案本文 */
+  text: string;
+  /** 使うべき場面 */
+  scene: string;
+  /** リスク */
+  risk: string;
+  /** 送信前の注意点 */
+  caution: string;
+  updatedAt: string;
+}
 
 /** 相手の温度感（来店可能性の判断軸を兼ねる） */
 export type WarmthLevel =
@@ -126,6 +160,13 @@ export interface InstagramLead {
   repliedAt: string | null;
   draftDm: string;
   memo: string;
+  /* ---- v3追加（旧データは normalizeLead が既定値で補完） ---- */
+  /** どのSNSの相手か */
+  platform: SnsPlatform;
+  /** 直近の相手からの返信（貼り付け） */
+  latestReply: string;
+  /** 保存済みの返信文案（複数） */
+  replyDrafts: ReplyDraft[];
   /* ---- 会話メモ（v2で追加。旧データは storage.ts の normalizeLead が既定値で補完する） ---- */
   /** これまでのDM会話の貼り付け・時系列メモ */
   conversationLog: string;

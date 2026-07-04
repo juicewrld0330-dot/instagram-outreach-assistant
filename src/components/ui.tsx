@@ -91,8 +91,10 @@ const statusColor: Record<LeadStatus, string> = {
   DM作成済み: 'bg-indigo-700 text-indigo-100',
   DM送信済み: 'bg-violet-700 text-violet-100',
   返信あり: 'bg-emerald-600 text-emerald-50',
+  返信待ち: 'bg-violet-800 text-violet-100',
   返信文作成待ち: 'bg-lime-700 text-lime-100',
   会話中: 'bg-emerald-700 text-emerald-100',
+  整理済み: 'bg-zinc-700 text-zinc-300',
   確認済み: 'bg-slate-600 text-slate-200',
   保留: 'bg-yellow-800 text-yellow-100',
   アンフォロー済み: 'bg-zinc-700 text-zinc-300',
@@ -152,6 +154,37 @@ export function CopyButton({ text, label = 'コピー' }: { text: string; label?
     <Button variant="secondary" onClick={onCopy} type="button">
       {copied ? 'コピーしました' : label}
     </Button>
+  );
+}
+
+/** スマホで押しやすい大型コピーボタン。コピー後に次の手順を案内する */
+export function BigCopyButton({ text, label = '文案をコピー' }: { text: string; label?: string }) {
+  const [copied, setCopied] = useState(false);
+  const onCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 4000);
+    } catch {
+      // クリップボード非対応環境では何もしない
+    }
+  };
+  return (
+    <div className="w-full">
+      <button
+        type="button"
+        onClick={onCopy}
+        disabled={text.trim() === ''}
+        className="w-full rounded-xl bg-violet-600 px-4 py-3 text-base font-bold text-white transition-colors hover:bg-violet-500 active:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        {copied ? '✓ コピーしました' : `📋 ${label}`}
+      </button>
+      {copied && (
+        <p className="mt-1.5 text-center text-xs font-medium text-emerald-300">
+          コピーしました。次にSNSアプリで貼り付けて送信してください。
+        </p>
+      )}
+    </div>
   );
 }
 

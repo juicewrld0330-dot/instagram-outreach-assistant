@@ -4,7 +4,7 @@ const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** DM送信から7日以上返信がない状態か（仕様どおりの判定） */
 export const isStale = (lead: InstagramLead, now = new Date()): boolean =>
-  lead.status === 'DM送信済み' &&
+  (lead.status === 'DM送信済み' || lead.status === '返信待ち') &&
   lead.dmSentAt !== null &&
   lead.repliedAt === null &&
   now.getTime() - new Date(lead.dmSentAt).getTime() >= SEVEN_DAYS_MS;
@@ -93,9 +93,11 @@ export function deriveActionGroups(leads: InstagramLead[], now = new Date()): De
     },
     {
       key: 'dmSentWaiting',
-      label: 'DM送信済み・返信待ち',
+      label: '送信済み・返信待ち',
       hint: '返信を待っている相手（7日以上は別枠で表示）',
-      leads: leads.filter((l) => l.status === 'DM送信済み' && !isStale(l, now)),
+      leads: leads.filter(
+        (l) => (l.status === 'DM送信済み' || l.status === '返信待ち') && !isStale(l, now),
+      ),
     },
     {
       key: 'repliedNeedReply',

@@ -1,26 +1,35 @@
 import { useMemo, useState } from 'react';
 import {
   FUNNEL_STAGES,
+  REPLY_DRAFT_KINDS,
+  SNS_PLATFORMS,
   WARMTH_LEVELS,
   type FunnelStage,
   type InstagramLead,
   type InstagramOutreachSettings,
+  type ReplyDraft,
+  type ReplyDraftKind,
+  type SnsPlatform,
   type WarmthLevel,
 } from '../types/instagram';
 import { AGE_UNKNOWN_CAUTION, generateReply, isAgeUnknown } from '../utils/buildInstagramDm';
+import { createReplyDraft, markDmSent, markReplied, setStatus } from '../utils/leadActions';
 import {
   buildConversationSummaryPrompt,
   buildReplyPrompt,
   REPLY_MODES,
   type ReplyMode,
 } from '../utils/replyPrompt';
+import { snsOpenInfo } from '../utils/snsLinks';
 import { templatesForWarmth, VISIT_TEMPLATES } from '../utils/visitTemplates';
 import {
+  BigCopyButton,
   Button,
   Card,
   CautionList,
   CopyButton,
   Label,
+  QuickChip,
   SectionTitle,
   Select,
   StatusBadge,
@@ -36,12 +45,10 @@ interface Props {
 
 export default function ReplyBuilder({ leads, settings, onUpdate }: Props) {
   const [selectedId, setSelectedId] = useState<string>('');
-  const [mode, setMode] = useState<ReplyMode>('返信への返答');
-  const [latestMessage, setLatestMessage] = useState('');
 
   // やり取り中の相手を上に、それ以外も選べるように全員表示する
   const sorted = useMemo(() => {
-    const active = new Set(['返信あり', '返信文作成待ち', '会話中', 'DM送信済み']);
+    const active = new Set(['返信あり', '返信文作成待ち', '会話中', 'DM送信済み', '返信待ち']);
     return leads
       .slice()
       .sort((a, b) => {
@@ -57,8 +64,8 @@ export default function ReplyBuilder({ leads, settings, onUpdate }: Props) {
   return (
     <div className="space-y-4">
       <Card>
-        <SectionTitle hint="相手を選び、会話履歴とメモを整理してから、AI用プロンプトを作ります。文章のコピーのみで、自動送信はしません。">
-          返信サポート
+        <SectionTitle hint="相手を選ぶと返信ワークスペースが開きます。文章のコピーとSNSアプリを開く補助のみで、送信はすべて自分の手で行います。">
+          返信ワークスペース
         </SectionTitle>
         {leads.length === 0 ? (
           <p className="text-sm text-slate-400">先に「候補者」タブで相手を追加してください。</p>
@@ -69,7 +76,7 @@ export default function ReplyBuilder({ leads, settings, onUpdate }: Props) {
               <option value="">選択してください</option>
               {sorted.map((l) => (
                 <option key={l.id} value={l.id}>
-                  {l.displayName || l.instagramId || '（名称未設定）'}（{l.status} / {l.funnelStage}）
+                  [{l.platform}] {l.displayName || l.instagramId || '（名称未設定）'}（{l.status}）
                 </option>
               ))}
             </Select>
@@ -79,20 +86,92 @@ export default function ReplyBuilder({ leads, settings, onUpdate }: Props) {
 
       {selected && (
         <>
+          <ProfileCard lead={selected} onUpdate={onUpdate} />
           <ConversationMemoCard lead={selected} onUpdate={onUpdate} />
-          <PromptCard
-            lead={selected}
-            settings={settings}
-            mode={mode}
-            onModeChange={setMode}
-            latestMessage={latestMessage}
-            onLatestMessageChange={setLatestMessage}
-          />
+          <PromptCard lead={selected} settings={settings} />
+          <ReplyDraftsCard lead={selected} onUpdate={onUpdate} />
+          <SendStatusCard lead={selected} onUpdate={onUpdate} />
           <VisitTemplateCard warmth={selected.warmth} />
-          <SimpleReplyCard settings={settings} latestMessage={latestMessage} />
+          <SimpleReplyCard settings={settings} latestMessage={selected.latestReply} />
         </>
       )}
     </div>
+  );
+}
+
+/* ---------- 相手プロフィール・SNSを開く導線 ---------- */
+
+function ProfileCard({
+  lead,
+  onUpdate,
+}: {
+  lead: InstagramLead;
+  onUpdate: (lead: InstagramLead) => void;
+}) {
+  const open = snsOpenInfo(lead);
+
+  return (
+    <Card>
+      <div className="flex flex-wrap items-center gap-2">
+        <SectionTitle>相手の情報</SectionTitle>
+        <StatusBadge status={lead.status} />
+      </div>
+      <div className="-mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <label>
+          <Label>SNS種別</Label>
+          <Select
+            value={lead.platform}
+            onChange={(e) => onUpdate({ ...lead, platform: e.target.value as SnsPlatform })}
+          >
+            {SNS_PLATFORMS.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </Select>
+        </label>
+        <label>
+          <Label>表示名</Label>
+          <TextInput
+            value={lead.displayName}
+            onChange={(e) => onUpdate({ ...lead, displayName: e.target.value })}
+          />
+        </label>
+        <label>
+          <Label>SNS ID</Label>
+          <TextInput
+            value={lead.instagramId}
+            onChange={(e) => onUpdate({ ...lead, instagramId: e.target.value })}
+            placeholder="@なしでもOK"
+          />
+        </label>
+        <label>
+          <Label>プロフィールURL</Label>
+          <TextInput
+            value={lead.profileUrl}
+            onChange={(e) => onUpdate({ ...lead, profileUrl: e.target.value })}
+            inputMode="url"
+          />
+        </label>
+      </div>
+
+      <div className="mt-3">
+        {open.url ? (
+          <a
+            href={open.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block w-full rounded-xl bg-slate-700 px-4 py-3 text-center text-base font-bold text-slate-100 transition-colors hover:bg-slate-600"
+          >
+            {open.label} ↗
+          </a>
+        ) : (
+          <p className="rounded-xl border border-slate-600 bg-slate-900/50 p-3 text-xs text-slate-300">
+            {open.guidance}
+          </p>
+        )}
+      </div>
+    </Card>
   );
 }
 
@@ -107,10 +186,7 @@ function ConversationMemoCard({
 }) {
   return (
     <Card>
-      <div className="flex flex-wrap items-center gap-2">
-        <SectionTitle>会話メモ（自動保存）</SectionTitle>
-        <StatusBadge status={lead.status} />
-      </div>
+      <SectionTitle>会話メモ（自動保存）</SectionTitle>
       <p className="-mt-2 mb-3 text-xs text-slate-400">
         入力するとこの相手のカードに保存され、プロンプトに反映されます。
       </p>
@@ -122,6 +198,16 @@ function ConversationMemoCard({
           onChange={(e) => onUpdate({ ...lead, conversationLog: e.target.value })}
           placeholder={'例:\n7/1 自分: はじめまして！…\n7/2 相手: ありがとうございます😊 …\n7/3 自分: …'}
           className="min-h-[160px]"
+        />
+      </label>
+
+      <label className="mb-3 block">
+        <Label>直近の相手の返信（貼り付け）</Label>
+        <TextArea
+          value={lead.latestReply}
+          onChange={(e) => onUpdate({ ...lead, latestReply: e.target.value })}
+          placeholder="いちばん新しい相手からのメッセージ"
+          className="min-h-[60px]"
         />
       </label>
 
@@ -179,7 +265,11 @@ function ConversationMemoCard({
         </label>
       </div>
 
-      {isAgeUnknown(lead.ageMemo) && <div className="mt-3"><CautionList items={[AGE_UNKNOWN_CAUTION]} /></div>}
+      {isAgeUnknown(lead.ageMemo) && (
+        <div className="mt-3">
+          <CautionList items={[AGE_UNKNOWN_CAUTION]} />
+        </div>
+      )}
     </Card>
   );
 }
@@ -189,36 +279,30 @@ function ConversationMemoCard({
 function PromptCard({
   lead,
   settings,
-  mode,
-  onModeChange,
-  latestMessage,
-  onLatestMessageChange,
 }: {
   lead: InstagramLead;
   settings: InstagramOutreachSettings;
-  mode: ReplyMode;
-  onModeChange: (m: ReplyMode) => void;
-  latestMessage: string;
-  onLatestMessageChange: (v: string) => void;
 }) {
+  const [mode, setMode] = useState<ReplyMode>('返信への返答');
+
   const summaryPrompt = useMemo(
     () => buildConversationSummaryPrompt(settings, lead),
     [settings, lead],
   );
   const replyPrompt = useMemo(
-    () => buildReplyPrompt(settings, lead, mode, latestMessage),
-    [settings, lead, mode, latestMessage],
+    () => buildReplyPrompt(settings, lead, mode, lead.latestReply),
+    [settings, lead, mode],
   );
 
   return (
     <Card>
-      <SectionTitle hint="生成したプロンプトを ChatGPT / Claude などに貼り付けると、会話の整理や3パターンの返信文案が得られます。">
+      <SectionTitle hint="生成したプロンプトを ChatGPT / Claude などに貼り付けると、会話の整理や3パターンの返信文案が得られます。結果は下の「返信文案」に貼って保存してください。">
         AIプロンプト生成
       </SectionTitle>
 
       <label className="mb-3 block">
         <Label>作りたい文章の種類</Label>
-        <Select value={mode} onChange={(e) => onModeChange(e.target.value as ReplyMode)}>
+        <Select value={mode} onChange={(e) => setMode(e.target.value as ReplyMode)}>
           {REPLY_MODES.map((m) => (
             <option key={m} value={m}>
               {m}
@@ -226,17 +310,6 @@ function PromptCard({
           ))}
         </Select>
       </label>
-
-      {mode === '返信への返答' && (
-        <label className="mb-3 block">
-          <Label>相手からの最新の返信（貼り付け）</Label>
-          <TextArea
-            value={latestMessage}
-            onChange={(e) => onLatestMessageChange(e.target.value)}
-            placeholder="直近で届いたメッセージ。会話履歴に含めてある場合は空欄でもOK"
-          />
-        </label>
-      )}
 
       <div className="flex flex-wrap gap-2">
         <CopyButton text={summaryPrompt} label="① 会話整理プロンプトをコピー" />
@@ -258,6 +331,217 @@ function PromptCard({
           </pre>
         </div>
       </details>
+    </Card>
+  );
+}
+
+/* ---------- 返信文案の保存・コピー ---------- */
+
+const DEFAULT_DRAFT_KINDS: ReplyDraftKind[] = ['自然で軽い', '距離を縮める', '来店につなげる'];
+
+function ReplyDraftsCard({
+  lead,
+  onUpdate,
+}: {
+  lead: InstagramLead;
+  onUpdate: (lead: InstagramLead) => void;
+}) {
+  const updateDraft = (draft: ReplyDraft) =>
+    onUpdate({
+      ...lead,
+      replyDrafts: lead.replyDrafts.map((d) =>
+        d.id === draft.id ? { ...draft, updatedAt: new Date().toISOString() } : d,
+      ),
+    });
+
+  const removeDraft = (id: string) =>
+    onUpdate({ ...lead, replyDrafts: lead.replyDrafts.filter((d) => d.id !== id) });
+
+  const addThreeSlots = () =>
+    onUpdate({
+      ...lead,
+      replyDrafts: [...lead.replyDrafts, ...DEFAULT_DRAFT_KINDS.map((k) => createReplyDraft(k))],
+    });
+
+  const addOne = () =>
+    onUpdate({ ...lead, replyDrafts: [...lead.replyDrafts, createReplyDraft('その他')] });
+
+  return (
+    <Card>
+      <SectionTitle hint="AIの出力や自分で書いた文案をここに保存しておき、送るときに大きなボタンでコピーします。">
+        返信文案（{lead.replyDrafts.length}件保存中）
+      </SectionTitle>
+
+      {lead.replyDrafts.length === 0 ? (
+        <div className="space-y-2">
+          <p className="text-sm text-slate-400">まだ文案がありません。</p>
+          <Button variant="primary" onClick={addThreeSlots}>
+            3パターンの入力枠を作る（軽い / 距離を縮める / 来店につなげる）
+          </Button>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {lead.replyDrafts.map((d, i) => (
+            <DraftEditor
+              key={d.id}
+              index={i}
+              draft={d}
+              onChange={updateDraft}
+              onRemove={() => removeDraft(d.id)}
+            />
+          ))}
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" onClick={addOne}>
+              文案を追加
+            </Button>
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function DraftEditor({
+  index,
+  draft,
+  onChange,
+  onRemove,
+}: {
+  index: number;
+  draft: ReplyDraft;
+  onChange: (draft: ReplyDraft) => void;
+  onRemove: () => void;
+}) {
+  return (
+    <div className="rounded-xl border border-slate-600 bg-slate-900/40 p-3">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-bold text-slate-300">文案 {index + 1}</span>
+        <div className="flex items-center gap-2">
+          <Select
+            value={draft.kind}
+            onChange={(e) => onChange({ ...draft, kind: e.target.value as ReplyDraftKind })}
+            className="w-auto py-1 text-xs"
+          >
+            {REPLY_DRAFT_KINDS.map((k) => (
+              <option key={k} value={k}>
+                {k}
+              </option>
+            ))}
+          </Select>
+          <Button variant="ghost" onClick={onRemove} className="px-2 py-1 text-xs">
+            削除
+          </Button>
+        </div>
+      </div>
+
+      <TextArea
+        value={draft.text}
+        onChange={(e) => onChange({ ...draft, text: e.target.value })}
+        placeholder="送る文章をここに貼り付け・編集"
+        className="min-h-[80px]"
+      />
+
+      <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <label>
+          <Label>使うべき場面</Label>
+          <TextInput
+            value={draft.scene}
+            onChange={(e) => onChange({ ...draft, scene: e.target.value })}
+            placeholder="例: 雑談が続いている時"
+            className="py-1.5 text-xs"
+          />
+        </label>
+        <label>
+          <Label>リスク</Label>
+          <TextInput
+            value={draft.risk}
+            onChange={(e) => onChange({ ...draft, risk: e.target.value })}
+            placeholder="例: 急ぎすぎに見える可能性"
+            className="py-1.5 text-xs"
+          />
+        </label>
+        <label>
+          <Label>送信前の注意点</Label>
+          <TextInput
+            value={draft.caution}
+            onChange={(e) => onChange({ ...draft, caution: e.target.value })}
+            placeholder="例: 相手の返信ペースを確認"
+            className="py-1.5 text-xs"
+          />
+        </label>
+      </div>
+
+      <div className="mt-3">
+        <BigCopyButton text={draft.text} label={`「${draft.kind}」をコピー`} />
+      </div>
+    </div>
+  );
+}
+
+/* ---------- 送信後のステータス更新 ---------- */
+
+function SendStatusCard({
+  lead,
+  onUpdate,
+}: {
+  lead: InstagramLead;
+  onUpdate: (lead: InstagramLead) => void;
+}) {
+  const setFunnel = (stage: FunnelStage) =>
+    onUpdate({ ...lead, funnelStage: stage, lastActionAt: new Date().toISOString() });
+
+  return (
+    <Card>
+      <SectionTitle hint="SNSアプリで手動送信したら、ここでワンタップ更新。「送信済み」は送信日時も記録します。">
+        送信後のステータス更新
+      </SectionTitle>
+      <div className="flex flex-wrap gap-1.5">
+        <QuickChip
+          label="送信済み"
+          active={lead.status === 'DM送信済み'}
+          onClick={() => onUpdate(markDmSent(lead))}
+        />
+        <QuickChip
+          label="返信待ち"
+          active={lead.status === '返信待ち'}
+          onClick={() => onUpdate(setStatus(lead, '返信待ち'))}
+        />
+        <QuickChip
+          label="返信あり"
+          active={lead.status === '返信あり'}
+          onClick={() => onUpdate(markReplied(lead))}
+        />
+        <QuickChip
+          label="返信文作成待ち"
+          active={lead.status === '返信文作成待ち'}
+          onClick={() => onUpdate(setStatus(lead, '返信文作成待ち'))}
+        />
+        <QuickChip
+          label="会話中"
+          active={lead.status === '会話中'}
+          onClick={() => onUpdate(setStatus(lead, '会話中'))}
+        />
+        <QuickChip
+          label="日程調整中"
+          active={lead.funnelStage === '日程調整中'}
+          onClick={() => setFunnel('日程調整中')}
+        />
+        <QuickChip
+          label="初回来店予定"
+          active={lead.funnelStage === '初回来店予定'}
+          onClick={() => setFunnel('初回来店予定')}
+        />
+        <QuickChip
+          label="整理済み"
+          active={lead.status === '整理済み'}
+          onClick={() => onUpdate(setStatus(lead, '整理済み'))}
+        />
+      </div>
+      {lead.dmSentAt && (
+        <p className="mt-2 text-xs text-slate-500">
+          最終送信: {new Date(lead.dmSentAt).toLocaleString('ja-JP')}
+        </p>
+      )}
     </Card>
   );
 }
@@ -355,7 +639,9 @@ function SimpleReplyCard({
           </label>
           <Button
             variant="primary"
-            onClick={() => setGenerated(generateReply(settings, { theirMessage: latestMessage, myIntent }))}
+            onClick={() =>
+              setGenerated(generateReply(settings, { theirMessage: latestMessage, myIntent }))
+            }
           >
             返信文案を作る
           </Button>

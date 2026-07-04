@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import {
   LEAD_STATUSES,
+  SNS_PLATFORMS,
   type InstagramLead,
   type LeadStatus,
+  type SnsPlatform,
 } from '../types/instagram';
 import type { NewLeadInput } from '../utils/leadActions';
 import {
@@ -42,6 +44,7 @@ const emptyForm: NewLeadInput = {
   interestMemo: '',
   status: '候補',
   memo: '',
+  platform: 'Instagram',
 };
 
 export default function LeadsList({ leads, onAdd, onUpdate, onDelete }: Props) {
@@ -85,6 +88,19 @@ export default function LeadsList({ leads, onAdd, onUpdate, onDelete }: Props) {
         </SectionTitle>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label>
+            <Label>SNS種別</Label>
+            <Select
+              value={form.platform}
+              onChange={(e) => setForm({ ...form, platform: e.target.value as SnsPlatform })}
+            >
+              {SNS_PLATFORMS.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </Select>
+          </label>
+          <label>
             <Label>表示名</Label>
             <TextInput
               value={form.displayName}
@@ -93,7 +109,7 @@ export default function LeadsList({ leads, onAdd, onUpdate, onDelete }: Props) {
             />
           </label>
           <label>
-            <Label>Instagram ID</Label>
+            <Label>SNS ID</Label>
             <TextInput
               value={form.instagramId}
               onChange={(e) => setForm({ ...form, instagramId: e.target.value })}
@@ -247,6 +263,9 @@ function LeadRow({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded bg-slate-700 px-1.5 py-0.5 text-[10px] font-medium text-slate-300">
+              {lead.platform}
+            </span>
             <span className="font-bold text-slate-100">
               {lead.displayName || lead.instagramId || '（名称未設定）'}
             </span>
@@ -358,6 +377,19 @@ function EditRow({
       <SectionTitle>候補者を編集</SectionTitle>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label>
+          <Label>SNS種別</Label>
+          <Select
+            value={draft.platform}
+            onChange={(e) => setDraft({ ...draft, platform: e.target.value as SnsPlatform })}
+          >
+            {SNS_PLATFORMS.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </Select>
+        </label>
+        <label>
           <Label>表示名</Label>
           <TextInput
             value={draft.displayName}
@@ -365,7 +397,7 @@ function EditRow({
           />
         </label>
         <label>
-          <Label>Instagram ID</Label>
+          <Label>SNS ID</Label>
           <TextInput
             value={draft.instagramId}
             onChange={(e) => setDraft({ ...draft, instagramId: e.target.value })}

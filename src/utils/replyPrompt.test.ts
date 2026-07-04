@@ -38,6 +38,9 @@ function lead(overrides: Partial<InstagramLead>): InstagramLead {
     repliedAt: null,
     draftDm: '',
     memo: '',
+    platform: 'Instagram',
+    latestReply: '',
+    replyDrafts: [],
     conversationLog: '7/1 自分: はじめまして\n7/2 相手: ありがとう😊',
     cautionNotes: '営業っぽい話に反応薄い',
     warmth: '温度感あり',
@@ -116,13 +119,35 @@ describe('normalizeLead（旧データ移行）', () => {
     delete old.warmth;
     delete old.nextPolicy;
     delete old.funnelStage;
+    delete old.platform;
+    delete old.latestReply;
+    delete old.replyDrafts;
 
     expect(isValidLeads([old])).toBe(true);
     const normalized = normalizeLead(old as unknown as InstagramLead);
     expect(normalized.conversationLog).toBe('');
     expect(normalized.warmth).toBe('未設定');
     expect(normalized.funnelStage).toBe('未設定');
+    expect(normalized.platform).toBe('Instagram');
+    expect(normalized.latestReply).toBe('');
+    expect(normalized.replyDrafts).toEqual([]);
     expect(normalized.displayName).toBe('あやか');
+  });
+
+  it('壊れた replyDrafts は不正な要素だけ捨てる', () => {
+    const draft = {
+      id: 'd1',
+      kind: '自然で軽い',
+      text: 'こんにちは',
+      scene: '',
+      risk: '',
+      caution: '',
+      updatedAt: '2026-07-04T00:00:00.000Z',
+    };
+    const broken = { ...lead({}), replyDrafts: [draft, { bad: true }] } as unknown as InstagramLead;
+    const normalized = normalizeLead(broken);
+    expect(normalized.replyDrafts).toHaveLength(1);
+    expect(normalized.replyDrafts[0].text).toBe('こんにちは');
   });
 
   it('既に値がある場合はそのまま保つ', () => {

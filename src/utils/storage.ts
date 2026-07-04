@@ -1,12 +1,16 @@
 import {
   FUNNEL_STAGES,
   LEAD_STATUSES,
+  REPLY_DRAFT_KINDS,
+  SNS_PLATFORMS,
   WARMTH_LEVELS,
   type FollowBackSyncRecord,
   type FunnelStage,
   type InstagramLead,
   type InstagramOutreachSettings,
   type LeadStatus,
+  type ReplyDraft,
+  type SnsPlatform,
   type WarmthLevel,
 } from '../types/instagram';
 
@@ -105,9 +109,24 @@ export function isValidLeads(x: unknown): x is InstagramLead[] {
   return Array.isArray(x) && x.every(isValidLead);
 }
 
+function isValidReplyDraft(x: unknown): x is ReplyDraft {
+  if (typeof x !== 'object' || x === null) return false;
+  const o = x as Record<string, unknown>;
+  return (
+    isStringField(o.id) &&
+    typeof o.kind === 'string' &&
+    (REPLY_DRAFT_KINDS as string[]).includes(o.kind) &&
+    isStringField(o.text) &&
+    isStringField(o.scene) &&
+    isStringField(o.risk) &&
+    isStringField(o.caution) &&
+    isStringField(o.updatedAt)
+  );
+}
+
 /**
- * v2で追加した会話メモ系フィールドを既定値で補完する（旧データ移行）。
- * warmth / funnelStage は不正値でも既定値に落とし、既存フィールドはそのまま保つ。
+ * v2/v3で追加したフィールドを既定値で補完する（旧データ移行）。
+ * 不正値は既定値に落とし、既存フィールドはそのまま保つ。
  */
 export function normalizeLead(lead: InstagramLead): InstagramLead {
   const o = lead as unknown as Record<string, unknown>;
@@ -117,6 +136,10 @@ export function normalizeLead(lead: InstagramLead): InstagramLead {
   const funnelStage = (FUNNEL_STAGES as string[]).includes(o.funnelStage as string)
     ? (o.funnelStage as FunnelStage)
     : '未設定';
+  const platform = (SNS_PLATFORMS as string[]).includes(o.platform as string)
+    ? (o.platform as SnsPlatform)
+    : 'Instagram';
+  const replyDrafts = Array.isArray(o.replyDrafts) ? o.replyDrafts.filter(isValidReplyDraft) : [];
   return {
     ...lead,
     conversationLog: typeof o.conversationLog === 'string' ? o.conversationLog : '',
@@ -124,6 +147,9 @@ export function normalizeLead(lead: InstagramLead): InstagramLead {
     warmth,
     nextPolicy: typeof o.nextPolicy === 'string' ? o.nextPolicy : '',
     funnelStage,
+    platform,
+    latestReply: typeof o.latestReply === 'string' ? o.latestReply : '',
+    replyDrafts,
   };
 }
 

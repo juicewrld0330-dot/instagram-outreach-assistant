@@ -1,4 +1,10 @@
-import type { InstagramLead, LeadStatus } from '../types/instagram';
+import type {
+  InstagramLead,
+  LeadStatus,
+  ReplyDraft,
+  ReplyDraftKind,
+  SnsPlatform,
+} from '../types/instagram';
 
 function newId(): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
@@ -17,6 +23,7 @@ export interface NewLeadInput {
   interestMemo: string;
   status: LeadStatus;
   memo: string;
+  platform: SnsPlatform;
 }
 
 export function createLead(input: NewLeadInput, now = new Date()): InstagramLead {
@@ -38,12 +45,20 @@ export function createLead(input: NewLeadInput, now = new Date()): InstagramLead
     repliedAt: null,
     draftDm: '',
     memo: input.memo.trim(),
+    platform: input.platform,
+    latestReply: '',
+    replyDrafts: [],
     conversationLog: '',
     cautionNotes: '',
     warmth: '未設定',
     nextPolicy: '',
     funnelStage: '未設定',
   };
+}
+
+/** 空の返信文案を作る */
+export function createReplyDraft(kind: ReplyDraftKind, now = new Date()): ReplyDraft {
+  return { id: newId(), kind, text: '', scene: '', risk: '', caution: '', updatedAt: now.toISOString() };
 }
 
 /** ステータス変更（タイムスタンプは変えず lastActionAt のみ更新） */
