@@ -1,0 +1,100 @@
+import type { InstagramLead, InstagramOutreachSettings } from '../types/instagram';
+import { countTodayActions, deriveActionGroups } from '../utils/leadDerivations';
+import { Card, SectionTitle } from './ui';
+
+interface Props {
+  leads: InstagramLead[];
+  settings: InstagramOutreachSettings;
+}
+
+export default function TodayActions({ leads, settings }: Props) {
+  // 毎レンダーで leads から派生計算する（state には保存しない）
+  const now = new Date();
+  const groups = deriveActionGroups(leads, now);
+  const { followedToday, dmSentToday } = countTodayActions(leads, now);
+
+  const followOver = followedToday > settings.dailyFollowCheckLimit;
+  const dmOver = dmSentToday > settings.dailyDmCheckLimit;
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <SectionTitle hint="このアプリは記録と文章づくりの補助だけを行います。フォロー・DMの操作はすべて自分の手で、Instagramアプリ側で行ってください。">
+          今日の手動アクション
+        </SectionTitle>
+
+        {/* 当日の件数と上限（表示のみ・ブロックしない） */}
+        <div className="grid grid-cols-2 gap-3">
+          <LimitTile
+            label="今日フォロー記録"
+            count={followedToday}
+            limit={settings.dailyFollowCheckLimit}
+            over={followOver}
+          />
+          <LimitTile
+            label="今日DM送信記録"
+            count={dmSentToday}
+            limit={settings.dailyDmCheckLimit}
+            over={dmOver}
+          />
+        </div>
+
+        {(followOver || dmOver) && (
+          <div className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-100">
+            自分で決めた1日の目安を超えています。無理に件数を追わず、相手ごとにていねいなやり取りを優先してください。
+          </div>
+        )}
+      </Card>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {groups.map((g) => (
+          <Card key={g.key}>
+            <div className="flex items-baseline justify-between gap-2">
+              <h3 className="text-sm font-bold text-slate-100">{g.label}</h3>
+              <span className="text-lg font-bold text-violet-300">{g.leads.length}</span>
+            </div>
+            <p className="mt-1 text-xs text-slate-400">{g.hint}</p>
+            {g.leads.length > 0 && (
+              <ul className="mt-2 space-y-0.5 text-xs text-slate-300">
+                {g.leads.slice(0, 6).map((l) => (
+                  <li key={l.id} className="truncate">
+                    ・{l.displayName || l.instagramId || '（名称未設定）'}
+                  </li>
+                ))}
+                {g.leads.length > 6 && (
+                  <li className="text-slate-500">ほか {g.leads.length - 6} 件</li>
+                )}
+              </ul>
+            )}
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function LimitTile({
+  label,
+  count,
+  limit,
+  over,
+}: {
+  label: string;
+  count: number;
+  limit: number;
+  over: boolean;
+}) {
+  return (
+    <div
+      className={`rounded-xl border p-3 ${
+        over ? 'border-amber-500/60 bg-amber-500/10' : 'border-slate-600 bg-slate-900/50'
+      }`}
+    >
+      <p className="text-xs text-slate-400">{label}</p>
+      <p className={`mt-1 text-2xl font-bold ${over ? 'text-amber-300' : 'text-slate-100'}`}>
+        {count}
+        <span className="ml-1 text-sm font-normal text-slate-400">/ 目安 {limit}</span>
+      </p>
+    </div>
+  );
+}

@@ -1,0 +1,138 @@
+import { useState, type ReactNode } from 'react';
+import type { LeadStatus } from '../types/instagram';
+
+export function Card({
+  children,
+  className = '',
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`rounded-2xl border border-slate-700/60 bg-slate-800/60 p-4 shadow-sm ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function SectionTitle({
+  children,
+  hint,
+}: {
+  children: ReactNode;
+  hint?: string;
+}) {
+  return (
+    <div className="mb-3">
+      <h2 className="text-lg font-bold text-slate-100">{children}</h2>
+      {hint && <p className="mt-1 text-xs leading-relaxed text-slate-400">{hint}</p>}
+    </div>
+  );
+}
+
+export function Label({ children }: { children: ReactNode }) {
+  return <span className="mb-1 block text-xs font-medium text-slate-300">{children}</span>;
+}
+
+const inputBase =
+  'w-full rounded-xl border border-slate-600 bg-slate-900/70 px-3 py-2 text-slate-100 placeholder:text-slate-500 focus:border-violet-400 focus:outline-none';
+
+export function TextInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
+  const { className = '', ...rest } = props;
+  return <input {...rest} className={`${inputBase} ${className}`} />;
+}
+
+export function TextArea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const { className = '', ...rest } = props;
+  return <textarea {...rest} className={`${inputBase} min-h-[80px] resize-y ${className}`} />;
+}
+
+export function Select(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
+  const { className = '', children, ...rest } = props;
+  return (
+    <select {...rest} className={`${inputBase} ${className}`}>
+      {children}
+    </select>
+  );
+}
+
+type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
+
+const variantClass: Record<ButtonVariant, string> = {
+  primary: 'bg-violet-600 text-white hover:bg-violet-500 active:bg-violet-700',
+  secondary: 'bg-slate-700 text-slate-100 hover:bg-slate-600 active:bg-slate-700',
+  danger: 'bg-rose-600 text-white hover:bg-rose-500 active:bg-rose-700',
+  ghost: 'bg-transparent text-slate-300 hover:bg-slate-700/60 border border-slate-600',
+};
+
+export function Button({
+  variant = 'secondary',
+  className = '',
+  ...rest
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }) {
+  return (
+    <button
+      {...rest}
+      className={`rounded-xl px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${variantClass[variant]} ${className}`}
+    />
+  );
+}
+
+const statusColor: Record<LeadStatus, string> = {
+  候補: 'bg-slate-600 text-slate-100',
+  フォロー確認予定: 'bg-sky-700 text-sky-100',
+  フォロー済み: 'bg-sky-600 text-sky-50',
+  フォロバ待ち: 'bg-amber-700 text-amber-100',
+  フォロバあり: 'bg-teal-700 text-teal-100',
+  DM作成済み: 'bg-indigo-700 text-indigo-100',
+  DM送信済み: 'bg-violet-700 text-violet-100',
+  返信あり: 'bg-emerald-600 text-emerald-50',
+  会話中: 'bg-emerald-700 text-emerald-100',
+  停止: 'bg-slate-700 text-slate-300',
+  対象外: 'bg-slate-700 text-slate-400',
+  手動アンフォロー候補: 'bg-rose-800 text-rose-100',
+};
+
+export function StatusBadge({ status }: { status: LeadStatus }) {
+  return (
+    <span
+      className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${statusColor[status]}`}
+    >
+      {status}
+    </span>
+  );
+}
+
+export function CopyButton({ text, label = 'コピー' }: { text: string; label?: string }) {
+  const [copied, setCopied] = useState(false);
+  const onCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // クリップボード非対応環境では何もしない
+    }
+  };
+  return (
+    <Button variant="secondary" onClick={onCopy} type="button">
+      {copied ? 'コピーしました' : label}
+    </Button>
+  );
+}
+
+export function CautionList({ items }: { items: string[] }) {
+  if (items.length === 0) return null;
+  return (
+    <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3">
+      <p className="mb-1 text-xs font-bold text-amber-300">送る前の注意</p>
+      <ul className="list-disc space-y-1 pl-5 text-xs leading-relaxed text-amber-100">
+        {items.map((c, i) => (
+          <li key={i}>{c}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}

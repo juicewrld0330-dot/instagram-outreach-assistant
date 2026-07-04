@@ -1,0 +1,25 @@
+{
+  "name": "Instagram集客アシスタント",
+  "short_name": "集客アシスタント",
+  "description": "Instagram運用（手動フォロー確認・DM作成・返信作成・候補者管理）を支援するCRM/文章作成支援ツール。すべてブラウザ内・localStorage完結で、Instagramには接続しません。",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
