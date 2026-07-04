@@ -8,7 +8,9 @@ interface Props {
 
 export default function CheckLists({ leads }: Props) {
   const now = new Date();
-  const talking = leads.filter((l) => l.status === '返信あり' || l.status === '会話中');
+  const talking = leads.filter(
+    (l) => l.status === '返信あり' || l.status === '返信文作成待ち' || l.status === '会話中',
+  );
   const stale = leads.filter((l) => isStale(l, now));
   const unfollow = leads.filter((l) => isManualUnfollowCandidate(l, now));
 

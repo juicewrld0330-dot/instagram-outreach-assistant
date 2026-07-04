@@ -12,6 +12,7 @@ export const isStale = (lead: InstagramLead, now = new Date()): boolean =>
 /** 手動アンフォロー候補か（表示のみ。実行は一切しない） */
 export const isManualUnfollowCandidate = (lead: InstagramLead, now = new Date()): boolean =>
   isStale(lead, now) ||
+  lead.status === 'フォロバなし' ||
   lead.status === '停止' ||
   lead.status === '対象外' ||
   lead.status === '手動アンフォロー候補';
@@ -74,9 +75,15 @@ export function deriveActionGroups(leads: InstagramLead[], now = new Date()): De
     },
     {
       key: 'followBackNoDm',
-      label: 'フォロバあり・DM未作成',
-      hint: '初回DMの文案をまだ作っていない相手',
-      leads: byStatus(['フォロバあり']),
+      label: 'DM文案未作成',
+      hint: 'フォロバあり／DM送信候補で、初回DMの文案をまだ作っていない相手',
+      leads: byStatus(['フォロバあり', 'DM送信候補']),
+    },
+    {
+      key: 'noFollowBack',
+      label: 'フォロバなし',
+      hint: 'フォロバが確認できなかった相手。深追いはしない',
+      leads: byStatus(['フォロバなし']),
     },
     {
       key: 'dmDraftedNotSent',
@@ -92,9 +99,9 @@ export function deriveActionGroups(leads: InstagramLead[], now = new Date()): De
     },
     {
       key: 'repliedNeedReply',
-      label: '返信あり・要返信文作成',
+      label: '返信あり・返信文作成待ち',
       hint: '相手から返信あり。返信文を作る',
-      leads: byStatus(['返信あり']),
+      leads: byStatus(['返信あり', '返信文作成待ち']),
     },
     {
       key: 'talking',

@@ -10,6 +10,7 @@ import {
   markDmSent,
   markFollowBack,
   markFollowed,
+  markNoFollowBack,
   markReplied,
   setStatus,
 } from '../utils/leadActions';
@@ -285,20 +286,49 @@ function LeadRow({
         </Select>
       </div>
 
-      {/* 手動アクション記録 */}
+      {/* ワンタップ更新（日時記録つきの手動アクション） */}
+      <div className="mt-3">
+        <Label>ワンタップ更新</Label>
+        <div className="flex flex-wrap gap-1.5">
+          <QuickChip
+            label="フォローした"
+            active={lead.status === 'フォロバ待ち'}
+            onClick={() => onUpdate(markFollowed(lead))}
+          />
+          <QuickChip
+            label="フォロバあり"
+            active={lead.status === 'フォロバあり'}
+            onClick={() => onUpdate(markFollowBack(lead))}
+          />
+          <QuickChip
+            label="フォロバなし"
+            active={lead.status === 'フォロバなし'}
+            onClick={() => onUpdate(markNoFollowBack(lead))}
+          />
+          <QuickChip
+            label="DM送信候補"
+            active={lead.status === 'DM送信候補'}
+            onClick={() => onUpdate(setStatus(lead, 'DM送信候補'))}
+          />
+          <QuickChip
+            label="DM送信済み"
+            active={lead.status === 'DM送信済み'}
+            onClick={() => onUpdate(markDmSent(lead))}
+          />
+          <QuickChip
+            label="返信あり"
+            active={lead.status === '返信あり'}
+            onClick={() => onUpdate(markReplied(lead))}
+          />
+          <QuickChip
+            label="会話中"
+            active={lead.status === '会話中'}
+            onClick={() => onUpdate(setStatus(lead, '会話中'))}
+          />
+        </div>
+      </div>
+
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button variant="secondary" onClick={() => onUpdate(markFollowed(lead))}>
-          フォローした
-        </Button>
-        <Button variant="secondary" onClick={() => onUpdate(markFollowBack(lead))}>
-          フォロバ確認
-        </Button>
-        <Button variant="secondary" onClick={() => onUpdate(markDmSent(lead))}>
-          DM送信した
-        </Button>
-        <Button variant="secondary" onClick={() => onUpdate(markReplied(lead))}>
-          返信が来た
-        </Button>
         <Button variant="ghost" onClick={onEdit}>
           編集
         </Button>
@@ -307,6 +337,31 @@ function LeadRow({
         </Button>
       </div>
     </Card>
+  );
+}
+
+function QuickChip({
+  label,
+  active,
+  onClick,
+}: {
+  label: string;
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={active}
+      className={`rounded-full px-2.5 py-1.5 text-xs font-medium transition-colors ${
+        active
+          ? 'cursor-default bg-violet-600 text-white'
+          : 'bg-slate-700 text-slate-200 hover:bg-slate-600'
+      }`}
+    >
+      {label}
+    </button>
   );
 }
 

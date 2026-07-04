@@ -55,7 +55,12 @@ export function markFollowed(lead: InstagramLead, now = new Date()): InstagramLe
 /** 「フォロバ確認」手動記録 */
 export function markFollowBack(lead: InstagramLead, now = new Date()): InstagramLead {
   const iso = now.toISOString();
-  return { ...lead, status: 'フォロバあり', followBackAt: iso, lastActionAt: iso };
+  return { ...lead, status: 'フォロバあり', followBackAt: lead.followBackAt ?? iso, lastActionAt: iso };
+}
+
+/** 「フォロバされていなかった」手動記録（followBackAt は付けない） */
+export function markNoFollowBack(lead: InstagramLead, now = new Date()): InstagramLead {
+  return { ...lead, status: 'フォロバなし', lastActionAt: now.toISOString() };
 }
 
 /** 「DM送信した」手動記録 */

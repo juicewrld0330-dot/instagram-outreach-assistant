@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import CheckLists from './components/CheckLists';
 import DataTransfer from './components/DataTransfer';
 import FirstDmBuilder from './components/FirstDmBuilder';
+import FollowBackImport from './components/FollowBackImport';
 import LeadsList from './components/LeadsList';
 import ReplyBuilder from './components/ReplyBuilder';
 import SettingsForm from './components/SettingsForm';
@@ -43,11 +44,20 @@ export default function App() {
   const updateLead = (lead: InstagramLead) =>
     setLeads((prev) => prev.map((l) => (l.id === lead.id ? lead : l)));
   const deleteLead = (id: string) => setLeads((prev) => prev.filter((l) => l.id !== id));
+  // フォロバ突合などの一括更新（差し替え後の配列をそのまま反映）
+  const bulkUpdateLeads = (updated: InstagramLead[]) => setLeads(updated);
   const saveDraft = (leadId: string, draft: string) =>
     setLeads((prev) =>
       prev.map((l) =>
         l.id === leadId
-          ? { ...l, draftDm: draft, status: l.status === 'フォロバあり' ? 'DM作成済み' : l.status }
+          ? {
+              ...l,
+              draftDm: draft,
+              status:
+                l.status === 'フォロバあり' || l.status === 'DM送信候補'
+                  ? 'DM作成済み'
+                  : l.status,
+            }
           : l,
       ),
     );
@@ -83,7 +93,12 @@ export default function App() {
             <FirstDmBuilder leads={leads} settings={settings} onSaveDraft={saveDraft} />
           )}
           {tab === 'reply' && <ReplyBuilder leads={leads} settings={settings} />}
-          {tab === 'checks' && <CheckLists leads={leads} />}
+          {tab === 'checks' && (
+            <div className="space-y-4">
+              <FollowBackImport leads={leads} onBulkUpdate={bulkUpdateLeads} />
+              <CheckLists leads={leads} />
+            </div>
+          )}
           {tab === 'settings' && (
             <div className="space-y-4">
               <SettingsForm settings={settings} onSave={setSettings} />

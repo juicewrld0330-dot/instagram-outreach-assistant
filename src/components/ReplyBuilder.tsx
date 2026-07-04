@@ -24,7 +24,7 @@ export default function ReplyBuilder({ leads, settings }: Props) {
   const [generated, setGenerated] = useState<ReturnType<typeof generateReply> | null>(null);
 
   const relevantLeads = useMemo(
-    () => leads.filter((l) => ['DM送信済み', '返信あり', '会話中'].includes(l.status)),
+    () => leads.filter((l) => ['DM送信済み', '返信あり', '返信文作成待ち', '会話中'].includes(l.status)),
     [leads],
   );
 
