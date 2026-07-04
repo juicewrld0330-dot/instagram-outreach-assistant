@@ -94,3 +94,13 @@ export function markReplied(lead: InstagramLead, now = new Date()): InstagramLea
   const iso = now.toISOString();
   return { ...lead, status: '返信あり', repliedAt: iso, lastActionAt: iso };
 }
+
+/**
+ * 「返信待ち」手動記録。
+ * 送信日時が未記録のままだと7日経過（stale）判定が永久に成立しないため、
+ * dmSentAt が無ければこのタイミングを送信日時として記録する。
+ */
+export function markAwaitingReply(lead: InstagramLead, now = new Date()): InstagramLead {
+  const iso = now.toISOString();
+  return { ...lead, status: '返信待ち', dmSentAt: lead.dmSentAt ?? iso, lastActionAt: iso };
+}

@@ -125,6 +125,7 @@ export interface FollowBackDiff {
  * フォロワー一覧（必須）とフォロー中一覧（任意）からリードの更新差分を計算する。
  * following を渡した場合、「自分がフォローしている相手」だけをフォロバなし判定の対象にする
  * （まだフォローしていない相手を誤ってフォロバなしにしないため）。
+ * Instagramのエクスポートとの突合なので、他SNSのリードは（unmatched含め）一切対象にしない。
  */
 export function diffFollowBack(
   leads: InstagramLead[],
@@ -139,6 +140,7 @@ export function diffFollowBack(
   const unmatched: InstagramLead[] = [];
 
   for (const lead of leads) {
+    if (lead.platform !== 'Instagram') continue;
     const name = normalizeUsername(lead.instagramId) || normalizeUsername(lead.profileUrl);
     if (name === '') {
       unmatched.push(lead);

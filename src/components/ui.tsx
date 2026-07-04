@@ -140,33 +140,36 @@ export function QuickChip({
 }
 
 export function CopyButton({ text, label = 'コピー' }: { text: string; label?: string }) {
-  const [copied, setCopied] = useState(false);
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const onCopy = async () => {
     try {
       await navigator.clipboard.writeText(text);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1500);
+      setState('copied');
+      window.setTimeout(() => setState('idle'), 1500);
     } catch {
-      // クリップボード非対応環境では何もしない
+      // クリップボード非対応環境では手動コピーを案内する
+      setState('failed');
+      window.setTimeout(() => setState('idle'), 4000);
     }
   };
   return (
     <Button variant="secondary" onClick={onCopy} type="button">
-      {copied ? 'コピーしました' : label}
+      {state === 'copied' ? 'コピーしました' : state === 'failed' ? 'コピー失敗（文章を長押しで選択）' : label}
     </Button>
   );
 }
 
 /** スマホで押しやすい大型コピーボタン。コピー後に次の手順を案内する */
 export function BigCopyButton({ text, label = '文案をコピー' }: { text: string; label?: string }) {
-  const [copied, setCopied] = useState(false);
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const onCopy = async () => {
     try {
       await navigator.clipboard.writeText(text);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 4000);
+      setState('copied');
+      window.setTimeout(() => setState('idle'), 4000);
     } catch {
-      // クリップボード非対応環境では何もしない
+      setState('failed');
+      window.setTimeout(() => setState('idle'), 6000);
     }
   };
   return (
@@ -177,11 +180,16 @@ export function BigCopyButton({ text, label = '文案をコピー' }: { text: st
         disabled={text.trim() === ''}
         className="w-full rounded-xl bg-violet-600 px-4 py-3 text-base font-bold text-white transition-colors hover:bg-violet-500 active:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-40"
       >
-        {copied ? '✓ コピーしました' : `📋 ${label}`}
+        {state === 'copied' ? '✓ コピーしました' : state === 'failed' ? 'コピーできませんでした' : `📋 ${label}`}
       </button>
-      {copied && (
+      {state === 'copied' && (
         <p className="mt-1.5 text-center text-xs font-medium text-emerald-300">
           コピーしました。次にSNSアプリで貼り付けて送信してください。
+        </p>
+      )}
+      {state === 'failed' && (
+        <p className="mt-1.5 text-center text-xs font-medium text-rose-300">
+          コピーできませんでした。上の文章を長押しして選択し、手動でコピーしてください。
         </p>
       )}
     </div>

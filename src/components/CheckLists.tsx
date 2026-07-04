@@ -1,6 +1,7 @@
 import type { InstagramLead } from '../types/instagram';
 import { setStatus } from '../utils/leadActions';
 import { isManualUnfollowCandidate, isStale } from '../utils/leadDerivations';
+import { snsOpenInfo } from '../utils/snsLinks';
 import { Card, QuickChip, SectionTitle, StatusBadge } from './ui';
 
 interface Props {
@@ -75,7 +76,9 @@ function ListCard({
         <p className="text-sm text-slate-400">{empty}</p>
       ) : (
         <ul className="space-y-2">
-          {leads.map((l) => (
+          {leads.map((l) => {
+            const open = snsOpenInfo(l);
+            return (
             <li key={l.id} className="rounded-xl bg-slate-900/50 p-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">
@@ -91,9 +94,9 @@ function ListCard({
                     </p>
                   )}
                 </div>
-                {l.profileUrl && (
+                {open.url && (
                   <a
-                    href={l.profileUrl}
+                    href={open.url}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-xs font-medium text-violet-300 underline"
@@ -122,7 +125,8 @@ function ListCard({
                 </div>
               )}
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
     </Card>

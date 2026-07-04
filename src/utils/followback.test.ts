@@ -153,6 +153,24 @@ describe('diffFollowBack', () => {
     expect(diff.unmatched).toEqual([a]);
   });
 
+  it('Instagram以外のリードは同名IDでも一切更新しない（unmatchedにも含めない）', () => {
+    const tiktok = lead({ instagramId: 'user_a', status: 'フォロー済み', platform: 'TikTok' });
+    const yay = lead({ instagramId: 'user_a', status: 'フォロバ待ち', platform: 'YAY' });
+    const hima = lead({ instagramId: 'user_a', status: 'フォロー済み', platform: '暇トーク' });
+    const other = lead({ instagramId: '', status: 'フォロー済み', platform: 'その他' });
+    const insta = lead({ instagramId: 'user_a', status: 'フォロー済み', platform: 'Instagram' });
+
+    const diff = diffFollowBack([tiktok, yay, hima, other, insta], ['user_a'], null);
+    expect(diff.toFollowBack).toEqual([insta]);
+    expect(diff.toNoFollowBack).toEqual([]);
+    expect(diff.unmatched).toEqual([]);
+
+    const diffNoMatch = diffFollowBack([tiktok, yay, hima], ['someone_else'], null);
+    expect(diffNoMatch.toFollowBack).toEqual([]);
+    expect(diffNoMatch.toNoFollowBack).toEqual([]);
+    expect(diffNoMatch.unmatched).toEqual([]);
+  });
+
   it('IDが空でもプロフィールURLから突合できる', () => {
     const a = lead({
       instagramId: '',

@@ -2,12 +2,18 @@ import type { InstagramLead } from '../types/instagram';
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** DM送信から7日以上返信がない状態か（仕様どおりの判定） */
-export const isStale = (lead: InstagramLead, now = new Date()): boolean =>
-  (lead.status === 'DM送信済み' || lead.status === '返信待ち') &&
-  lead.dmSentAt !== null &&
-  lead.repliedAt === null &&
-  now.getTime() - new Date(lead.dmSentAt).getTime() >= SEVEN_DAYS_MS;
+/**
+ * DM送信から7日以上返信がない状態か。
+ * 過去に返信があっても「最後の送信（dmSentAt）以降に返信が無ければ」staleとする。
+ */
+export const isStale = (lead: InstagramLead, now = new Date()): boolean => {
+  if (lead.status !== 'DM送信済み' && lead.status !== '返信待ち') return false;
+  if (lead.dmSentAt === null) return false;
+  const sentAt = new Date(lead.dmSentAt).getTime();
+  if (Number.isNaN(sentAt)) return false;
+  if (lead.repliedAt !== null && new Date(lead.repliedAt).getTime() >= sentAt) return false;
+  return now.getTime() - sentAt >= SEVEN_DAYS_MS;
+};
 
 /** 手動アンフォロー候補か（表示のみ。実行は一切しない） */
 export const isManualUnfollowCandidate = (lead: InstagramLead, now = new Date()): boolean =>
@@ -59,6 +65,16 @@ export interface DerivedGroup {
 export function deriveActionGroups(leads: InstagramLead[], now = new Date()): DerivedGroup[] {
   const byStatus = (statuses: InstagramLead['status'][]) =>
     leads.filter((l) => statuses.includes(l.status));
+
+  // 整理済み・停止などの終端ステータスは、ファネル/温度感ベースの「動く」グループに出さない
+  const closedStatuses = new Set<InstagramLead['status']>([
+    '整理済み',
+    '停止',
+    '対象外',
+    'アンフォロー済み',
+    '手動アンフォロー候補',
+  ]);
+  const isActive = (l: InstagramLead) => !closedStatuses.has(l.status);
 
   return [
     {
@@ -117,6 +133,7 @@ export function deriveActionGroups(leads: InstagramLead[], now = new Date()): De
       hint: '温度感が高い・打診前の相手。自然な流れで軽く導線を出す',
       leads: leads.filter(
         (l) =>
+          isActive(l) &&
           (l.funnelStage === '来店打診前' || l.warmth === '来店可能性高い') &&
           l.funnelStage !== '撤退' &&
           l.funnelStage !== '初回来店済み',
@@ -127,20 +144,22 @@ export function deriveActionGroups(leads: InstagramLead[], now = new Date()): De
       label: '来店打診済み・日程調整中',
       hint: '返事待ちや日程のすり合わせ中。急かさずに進める',
       leads: leads.filter(
-        (l) => l.funnelStage === '来店打診済み' || l.funnelStage === '日程調整中',
+        (l) => isActive(l) && (l.funnelStage === '来店打診済み' || l.funnelStage === '日程調整中'),
       ),
     },
     {
       key: 'visitPlanned',
       label: '初回来店予定',
       hint: '来店前の不安をフォローする一言を忘れずに',
-      leads: leads.filter((l) => l.funnelStage === '初回来店予定'),
+      leads: leads.filter((l) => isActive(l) && l.funnelStage === '初回来店予定'),
     },
     {
       key: 'stalled',
       label: '返信停止気味',
       hint: '負担の少ない追いDMを検討。催促はしない',
-      leads: leads.filter((l) => l.warmth === '返信停止気味' && l.funnelStage !== '撤退'),
+      leads: leads.filter(
+        (l) => isActive(l) && l.warmth === '返信停止気味' && l.funnelStage !== '撤退',
+      ),
     },
     {
       key: 'stale',

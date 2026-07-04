@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { InstagramLead, SnsPlatform } from '../types/instagram';
-import { snsOpenInfo } from './snsLinks';
+import { sanitizeProfileUrl, snsOpenInfo } from './snsLinks';
 
 function lead(platform: SnsPlatform, overrides: Partial<InstagramLead> = {}): InstagramLead {
   return {
@@ -66,5 +66,58 @@ describe('snsOpenInfo', () => {
     const info = snsOpenInfo(lead('その他', { instagramId: 'someone' }));
     expect(info.url).toBeNull();
     expect(info.guidance).toContain('プロフィールURL');
+  });
+});
+
+describe('sanitizeProfileUrl（危険スキーム・不正URLの拒否）', () => {
+  it('http / https は許可する', () => {
+    expect(sanitizeProfileUrl('https://example.com/me')).toBe('https://example.com/me');
+    expect(sanitizeProfileUrl('http://example.com/')).toBe('http://example.com/');
+  });
+
+  it('javascript: / data: / file: / intent: は null', () => {
+    expect(sanitizeProfileUrl('javascript:alert(1)')).toBeNull();
+    expect(sanitizeProfileUrl('data:text/html,<script>alert(1)</script>')).toBeNull();
+    expect(sanitizeProfileUrl('file:///etc/passwd')).toBeNull();
+    expect(sanitizeProfileUrl('intent://scan/#Intent;scheme=zxing;end')).toBeNull();
+  });
+
+  it('解析不能な文字列・空文字は null', () => {
+    expect(sanitizeProfileUrl('ただの文字列')).toBeNull();
+    expect(sanitizeProfileUrl('   ')).toBeNull();
+    expect(sanitizeProfileUrl('')).toBeNull();
+  });
+});
+
+describe('snsOpenInfo（危険URL・不正IDの安全化）', () => {
+  it('危険スキームのprofileUrlはリンクにせず、有効なIDがあればそちらでURLを組み立てる', () => {
+    const info = snsOpenInfo(
+      lead('Instagram', { profileUrl: 'javascript:alert(1)', instagramId: 'ayaka_123' }),
+    );
+    expect(info.url).toBe('https://www.instagram.com/ayaka_123/');
+  });
+
+  it('危険スキームのprofileUrlでIDも無ければ検索案内へ落とす', () => {
+    const info = snsOpenInfo(lead('YAY', { profileUrl: 'data:text/html,x' }));
+    expect(info.url).toBeNull();
+    expect(info.guidance).toContain('YAY');
+  });
+
+  it.each([
+    ['スラッシュ入り', 'ayaka/123'],
+    ['クエスチョン入り', 'ayaka?x=1'],
+    ['ハッシュ入り', 'ayaka#top'],
+    ['改行入り', 'ayaka\n123'],
+    ['31文字超（Instagram上限超え）', 'a'.repeat(31)],
+    ['空白入り', 'ayaka 123'],
+  ])('Instagramの不正ID（%s）はURL生成せず検索案内へ', (_label, id) => {
+    const info = snsOpenInfo(lead('Instagram', { instagramId: id }));
+    expect(info.url).toBeNull();
+    expect(info.guidance).toContain('検索');
+  });
+
+  it('TikTokの不正ID（25文字超・記号入り）はURL生成しない', () => {
+    expect(snsOpenInfo(lead('TikTok', { instagramId: 'a'.repeat(25) })).url).toBeNull();
+    expect(snsOpenInfo(lead('TikTok', { instagramId: 'ab/cd' })).url).toBeNull();
   });
 });

@@ -31,7 +31,7 @@ export default function TodayActions({ leads, settings, lastFollowBackSyncAt }: 
   return (
     <div className="space-y-4">
       <Card>
-        <SectionTitle hint="このアプリは記録と文章づくりの補助だけを行います。フォロー・DMの操作はすべて自分の手で、Instagramアプリ側で行ってください。">
+        <SectionTitle hint="このアプリは記録と文章づくりの補助だけを行います。フォロー・DMの操作はすべて自分の手で、各SNSアプリ側で行ってください。">
           今日の手動アクション
         </SectionTitle>
 

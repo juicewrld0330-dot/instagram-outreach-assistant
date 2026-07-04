@@ -16,6 +16,7 @@ import {
   markReplied,
   setStatus,
 } from '../utils/leadActions';
+import { snsOpenInfo } from '../utils/snsLinks';
 import {
   Button,
   Card,
@@ -258,6 +259,8 @@ function LeadRow({
     }
   };
 
+  const open = snsOpenInfo(lead);
+
   return (
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -278,9 +281,9 @@ function LeadRow({
             {lead.interestMemo && <p>興味: {lead.interestMemo}</p>}
             {lead.memo && <p className="whitespace-pre-wrap">メモ: {lead.memo}</p>}
           </div>
-          {lead.profileUrl && (
+          {open.url && (
             <a
-              href={lead.profileUrl}
+              href={open.url}
               target="_blank"
               rel="noopener noreferrer"
               className="mt-1 inline-block text-xs font-medium text-violet-300 underline"

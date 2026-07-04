@@ -92,9 +92,9 @@ export default function App() {
       <div className="mx-auto flex min-h-screen max-w-2xl flex-col">
         {/* ヘッダー */}
         <header className="sticky top-0 z-10 border-b border-slate-700/60 bg-slate-900/90 px-4 py-3 backdrop-blur">
-          <h1 className="text-base font-bold text-slate-100">Instagram集客アシスタント</h1>
+          <h1 className="text-base font-bold text-slate-100">SNS集客アシスタント</h1>
           <p className="text-[11px] text-slate-400">
-            記録と文章づくりの補助ツール（Instagramには接続しません）
+            記録と文章づくりの補助ツール（各SNSには接続しません）
           </p>
         </header>
 

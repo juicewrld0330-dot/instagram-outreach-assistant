@@ -13,7 +13,13 @@ import {
   type WarmthLevel,
 } from '../types/instagram';
 import { AGE_UNKNOWN_CAUTION, generateReply, isAgeUnknown } from '../utils/buildInstagramDm';
-import { createReplyDraft, markDmSent, markReplied, setStatus } from '../utils/leadActions';
+import {
+  createReplyDraft,
+  markAwaitingReply,
+  markDmSent,
+  markReplied,
+  setStatus,
+} from '../utils/leadActions';
 import {
   buildConversationSummaryPrompt,
   buildReplyPrompt,
@@ -92,7 +98,12 @@ export default function ReplyBuilder({ leads, settings, onUpdate }: Props) {
           <ReplyDraftsCard lead={selected} onUpdate={onUpdate} />
           <SendStatusCard lead={selected} onUpdate={onUpdate} />
           <VisitTemplateCard warmth={selected.warmth} />
-          <SimpleReplyCard settings={settings} latestMessage={selected.latestReply} />
+          {/* key で相手ごとに再マウントし、簡易返信の一時入力（意図・生成結果）が他リードへ残らないようにする */}
+          <SimpleReplyCard
+            key={selected.id}
+            settings={settings}
+            latestMessage={selected.latestReply}
+          />
         </>
       )}
     </div>
@@ -504,7 +515,7 @@ function SendStatusCard({
         <QuickChip
           label="返信待ち"
           active={lead.status === '返信待ち'}
-          onClick={() => onUpdate(setStatus(lead, '返信待ち'))}
+          onClick={() => onUpdate(markAwaitingReply(lead))}
         />
         <QuickChip
           label="返信あり"
