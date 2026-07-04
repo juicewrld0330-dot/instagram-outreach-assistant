@@ -96,11 +96,19 @@ export function markReplied(lead: InstagramLead, now = new Date()): InstagramLea
 }
 
 /**
- * 「返信待ち」手動記録。
- * 送信日時が未記録のままだと7日経過（stale）判定が永久に成立しないため、
- * dmSentAt が無ければこのタイミングを送信日時として記録する。
+ * 「返信待ち」手動記録。dmSentAt を「最後に送信した時刻」として更新する。
+ * - dmSentAt が未記録なら現在時刻を送信日時にする（stale判定が永久に成立しないのを防ぐ）
+ * - 既存の repliedAt が既存 dmSentAt 以降（＝前回送信後に返信が来ていた）なら、
+ *   今回は新しい返信を送った操作とみなし dmSentAt を現在時刻へ更新する
+ * - すでに dmSentAt が repliedAt より新しければ、その送信時刻をそのまま保持する
  */
 export function markAwaitingReply(lead: InstagramLead, now = new Date()): InstagramLead {
   const iso = now.toISOString();
-  return { ...lead, status: '返信待ち', dmSentAt: lead.dmSentAt ?? iso, lastActionAt: iso };
+  const priorSentAt = lead.dmSentAt !== null ? new Date(lead.dmSentAt).getTime() : null;
+  const repliedAt = lead.repliedAt !== null ? new Date(lead.repliedAt).getTime() : null;
+  const isNewSend =
+    priorSentAt === null ||
+    Number.isNaN(priorSentAt) ||
+    (repliedAt !== null && !Number.isNaN(repliedAt) && repliedAt >= priorSentAt);
+  return { ...lead, status: '返信待ち', dmSentAt: isNewSend ? iso : lead.dmSentAt, lastActionAt: iso };
 }

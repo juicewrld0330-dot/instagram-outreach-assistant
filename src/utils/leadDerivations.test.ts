@@ -74,10 +74,30 @@ describe('markAwaitingReply', () => {
     expect(updated.dmSentAt).toBe(NOW.toISOString());
   });
 
-  it('既に dmSentAt がある場合は上書きしない', () => {
+  it('既に dmSentAt がある場合は上書きしない（返信がまだ来ていない場合）', () => {
     const sent = daysAgo(2);
-    const updated = markAwaitingReply(lead({ dmSentAt: sent }), NOW);
+    const updated = markAwaitingReply(lead({ dmSentAt: sent, repliedAt: null }), NOW);
     expect(updated.dmSentAt).toBe(sent);
+  });
+
+  it('前回送信後に返信が来ていれば、新しい送信として dmSentAt を現在時刻へ更新する（回帰）', () => {
+    // 1. 以前のDM送信 dmSentAt=t0 2. 相手から返信 repliedAt=t1 3. 新しい返信を手動送信し
+    // 「送信済み」を押さず「返信待ち」を直接押した場合でも、最後の送信時刻が正しく更新されること
+    const t0 = daysAgo(20);
+    const t1 = daysAgo(15);
+    const updated = markAwaitingReply(lead({ dmSentAt: t0, repliedAt: t1 }), NOW);
+    expect(updated.dmSentAt).toBe(NOW.toISOString());
+
+    // 7日後に isStale が true になる
+    const sevenDaysLater = new Date(NOW.getTime() + 7 * 24 * 60 * 60 * 1000);
+    expect(isStale(updated, sevenDaysLater)).toBe(true);
+  });
+
+  it('dmSentAtがrepliedAtより新しい（既に送信済みの状態）なら送信時刻を保持する', () => {
+    const repliedAt = daysAgo(10);
+    const sentAfterReply = daysAgo(5);
+    const updated = markAwaitingReply(lead({ dmSentAt: sentAfterReply, repliedAt }), NOW);
+    expect(updated.dmSentAt).toBe(sentAfterReply);
   });
 });
 
